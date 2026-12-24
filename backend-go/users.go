@@ -149,3 +149,26 @@ func (s *server) me(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, me)
 }
+
+func (s *server)logOut(w http.ResponseWriter, r *http.Request){
+	cookie, err := r.Cookie("session")
+	if err != nil {
+		writeError(w, errNotLoggedIn)
+		return
+	}
+	_, err = s.db.ExecContext(r.Context(), `DELETE FROM sessions WHERE token_hash = $1 `, hashToken(cookie.Value))
+	if err != nil {
+		log.Println(err)
+		writeError(w, errInternal)
+		return
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session",
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	})
+	w.WriteHeader(http.StatusNoContent)
+}
