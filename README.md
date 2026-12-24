@@ -21,3 +21,15 @@ To make a registered user an admin:
 ```
 docker compose exec db psql -U bank -c "UPDATE users SET is_admin = true WHERE email = 'alice@example.com'"
 ```
+
+## Frontend
+
+```
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. The Go and Python buttons choose the backend: the dev server passes `/go` to port 8080 and `/py` to port 5000, so the browser talks to a single origin and no CORS setup is needed.
+
+`npm run dev:fake` runs the same screens on made-up data, without a backend.
