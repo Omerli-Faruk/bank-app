@@ -3,7 +3,7 @@ import re
 import pytest
 from conftest import assert_error, data, new_email, token_hash
 
-PASSWORD = "correct horse"
+PASSWORD = "Correct-horse"
 
 
 def register(client, email, name="Alice"):
@@ -33,10 +33,12 @@ def test_register(anonymous, db):
         {"email": "alice"},
         {"email": "@example.com"},
         {"password": "1234567"},
+        {"password": "correct horse"},
+        {"password": " correct-horse"},
         {"password": "ğ" * 37},  # 37 characters, 74 bytes
         {"password": None},
     ],
-    ids=["blank name", "long name", "no @", "nothing before @", "short password", "password over 72 bytes", "no password"],
+    ids=["blank name", "long name", "no @", "nothing before @", "short password", "space in password", "space before password", "password over 72 bytes", "no password"],
 )
 def test_register_with_invalid_input(anonymous, change):
     body = {"name": "Alice", "email": new_email(), "password": PASSWORD}
@@ -87,6 +89,13 @@ def test_five_wrong_passwords_lock_the_email(anonymous, db):
     minutes = db.value("SELECT extract(epoch FROM locked_until - now()) / 60 FROM login_attempts WHERE email = %s", email)
     assert 14 < minutes <= 15
     db.run("UPDATE login_attempts SET locked_until = now() - interval '1 second' WHERE email = %s", email)
+    data(login(anonymous, email))
+
+
+def test_password_is_case_sensitive(anonymous):
+    email = new_email()
+    data(register(anonymous, email), 201)
+    assert_error(login(anonymous, email, PASSWORD.lower()), 401, "invalid_credentials")
     data(login(anonymous, email))
 
 

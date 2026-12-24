@@ -46,7 +46,7 @@ export function LoginPage({ api, onLogin }: { api: Api; onLogin: (user: User) =>
           />
         </label>
         <label>
-          {registering ? "Password (at least 8 characters)" : "Password"}
+          {registering ? "Password (at least 8 characters, no spaces)" : "Password"}
           <input
             type={visible ? "text" : "password"}
             value={password}

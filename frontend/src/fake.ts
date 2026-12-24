@@ -182,6 +182,7 @@ function handle(state: State, method: string, url: URL, headers: Headers, body: 
     const password = String(body.password ?? "");
     if (!name || name.length > 100) throw invalid("Name must be 1 to 100 characters");
     if (!/^[^@]+@[^@]+$/.test(email)) throw invalid("Email is not valid");
+    if (/\s/.test(password)) throw invalid("Password must not contain spaces");
     if (password.length < 8) throw invalid("Password must be at least 8 characters");
     if (state.users.some((u) => u.email === email)) {
       throw new Failure(409, "email_taken", "This email is already registered");

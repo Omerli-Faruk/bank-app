@@ -73,12 +73,12 @@ Everything except `/health`, `/register` and `/login` needs a session.
 ### `POST /register`
 
 ```json
-{"name": "Alice", "email": "alice@example.com", "password": "correct horse"}
+{"name": "Alice", "email": "alice@example.com", "password": "correct-horse"}
 ```
 
 - `name`: 1 to 100 characters after trimming spaces.
 - `email`: trimmed and lowercased, at most 254 characters, with one `@` and text on both sides.
-- `password`: at least 8 characters and at most 72 bytes (the bcrypt limit).
+- `password`: at least 8 characters, at most 72 bytes (the bcrypt limit), no spaces or other whitespace.
 
 `201`. It does not log the user in.
 
@@ -89,7 +89,7 @@ Everything except `/health`, `/register` and `/login` needs a session.
 ### `POST /login`
 
 ```json
-{"email": "alice@example.com", "password": "correct horse"}
+{"email": "alice@example.com", "password": "correct-horse"}
 ```
 
 `200`, sets the cookie and returns the user as in `/register`. A successful login resets the count of wrong passwords.
