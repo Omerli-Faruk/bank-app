@@ -21,7 +21,7 @@ CREATE TABLE sessions (
     expires_at TIMESTAMPTZ NOT NULL
 );
 
--- The cash account is the other side of every deposit.
+-- The cash account is the other side of every deposit and withdrawal.
 -- It has no owner and is the only account that can go below zero.
 CREATE TABLE accounts (
     id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -40,7 +40,7 @@ INSERT INTO accounts (kind) VALUES ('cash');
 
 CREATE TABLE transactions (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    kind            TEXT NOT NULL CHECK (kind IN ('deposit', 'transfer')),
+    kind            TEXT NOT NULL CHECK (kind IN ('deposit', 'withdrawal', 'transfer')),
     from_account_id BIGINT NOT NULL REFERENCES accounts (id),
     to_account_id   BIGINT NOT NULL REFERENCES accounts (id),
     amount          NUMERIC(19, 2) NOT NULL CHECK (amount > 0),

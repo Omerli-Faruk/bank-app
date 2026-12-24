@@ -1,13 +1,14 @@
 // An in-browser stand-in for both backends, used by `npm run dev:fake`.
 // It follows docs/api.md closely enough to work on the screens. Data lives in localStorage.
 
+import type { Kind } from "./api";
 import { fromCents, toCents } from "./money";
 
 type FakeUser = { id: number; name: string; email: string; password: string; is_admin: boolean };
 type FakeAccount = { id: number; user_id: number | null; created_at: string };
 type FakeTransaction = {
   id: number;
-  kind: "deposit" | "transfer";
+  kind: Kind;
   from_account_id: number;
   to_account_id: number;
   amount: string;
@@ -24,7 +25,7 @@ type State = {
   loggedIn: number | null;
 };
 
-const storageKey = "fake-bank";
+const storageKey = "fake-bank-2";
 const cashId = 1;
 
 class Failure {
@@ -42,7 +43,7 @@ const timestamp = (date = new Date()) => date.toISOString().replace(/\.\d+Z$/, "
 
 function move(
   state: State,
-  kind: "deposit" | "transfer",
+  kind: Kind,
   from: number,
   to: number,
   amount: string,
@@ -98,7 +99,12 @@ function seed(): State {
   move(state, "transfer", 2, 4, "1450.75", 1, "seed-4", daysAgo(21));
   move(state, "transfer", 4, 2, "320.40", 2, "seed-5", daysAgo(12));
   for (let i = 0; i < 24; i++) {
-    move(state, "transfer", 2, 4, `${45 + ((i * 37) % 160)}.${i % 2 ? "90" : "50"}`, 1, `seed-daily-${i}`, daysAgo(10 - i * 0.4));
+    const day = daysAgo(10 - i * 0.4);
+    const key = `seed-daily-${i}`;
+    if (i % 5 === 1) move(state, "withdrawal", 2, cashId, "200.00", 1, key, day);
+    else if (i % 5 === 3) move(state, "transfer", 4, 2, `${60 + i * 5}.00`, 2, key, day);
+    else if (i % 11 === 0) move(state, "deposit", cashId, 2, "500.00", 1, key, day);
+    else move(state, "transfer", 2, 4, `${45 + ((i * 37) % 160)}.50`, 1, key, day);
   }
   return state;
 }
@@ -145,7 +151,7 @@ function pay(
   state: State,
   user: FakeUser,
   key: string | null,
-  kind: "deposit" | "transfer",
+  kind: Kind,
   from: number,
   to: number,
   amount: string,
@@ -215,11 +221,16 @@ function handle(state: State, method: string, url: URL, headers: Headers, body: 
     return [201, publicAccount(state, account)];
   }
 
-  const accountRoute = /^\/accounts\/(\d+)\/(deposit|entries)$/.exec(url.pathname);
+  const accountRoute = /^\/accounts\/(\d+)\/(deposit|withdraw|entries)$/.exec(url.pathname);
   if (accountRoute && method === "POST" && accountRoute[2] === "deposit") {
     const amount = parseAmount(body.amount);
     const account = ownAccount(Number(accountRoute[1]));
     return pay(state, user, headers.get("Idempotency-Key"), "deposit", cashId, account.id, amount);
+  }
+  if (accountRoute && method === "POST" && accountRoute[2] === "withdraw") {
+    const amount = parseAmount(body.amount);
+    const account = ownAccount(Number(accountRoute[1]));
+    return pay(state, user, headers.get("Idempotency-Key"), "withdrawal", account.id, cashId, amount);
   }
   if (accountRoute && method === "GET" && accountRoute[2] === "entries") {
     const account = ownAccount(Number(accountRoute[1]));

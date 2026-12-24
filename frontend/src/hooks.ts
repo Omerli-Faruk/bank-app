@@ -69,5 +69,5 @@ export function useHash(): string {
     addEventListener("hashchange", update);
     return () => removeEventListener("hashchange", update);
   }, []);
-  return hash.replace(/^#/, "") || "/accounts";
+  return hash.replace(/^#/, "") || "/";
 }

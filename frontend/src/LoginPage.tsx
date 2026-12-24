@@ -7,6 +7,7 @@ export function LoginPage({ api, onLogin }: { api: Api; onLogin: (user: User) =>
   const [name, setName] = useState("");
   const [email, setEmail] = useState(isFake ? "alice@example.com" : "");
   const [password, setPassword] = useState(isFake ? "password123" : "");
+  const [visible, setVisible] = useState(false);
   const { busy, error, run } = useAction();
 
   function submit(event: FormEvent) {
@@ -17,13 +18,19 @@ export function LoginPage({ api, onLogin }: { api: Api; onLogin: (user: User) =>
     });
   }
 
+  function change() {
+    setRegistering(!registering);
+    setEmail("");
+    setPassword("");
+  }
+
   return (
-    <section className="narrow">
-      <h1>{registering ? "Register" : "Log in"}</h1>
+    <>
+      <h1>{registering ? "New customer" : "Log in"}</h1>
       <form onSubmit={submit}>
         {registering && (
           <label>
-            Name
+            Your name
             <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={100} required />
           </label>
         )}
@@ -39,16 +46,19 @@ export function LoginPage({ api, onLogin }: { api: Api; onLogin: (user: User) =>
           />
         </label>
         <label>
-          Password
+          {registering ? "Password (at least 8 characters)" : "Password"}
           <input
-            type="password"
+            type={visible ? "text" : "password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={registering ? "new-password" : "current-password"}
             minLength={registering ? 8 : undefined}
             required
           />
-          {registering && <small>At least 8 characters</small>}
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
+          Show password
         </label>
         {error && (
           <p className="error" role="alert">
@@ -56,13 +66,10 @@ export function LoginPage({ api, onLogin }: { api: Api; onLogin: (user: User) =>
           </p>
         )}
         <button disabled={busy}>{registering ? "Register" : "Log in"}</button>
-      </form>
-      <p className="quiet">
-        {registering ? "Already registered?" : "No user yet?"}{" "}
-        <button type="button" className="plain" onClick={() => setRegistering(!registering)}>
-          {registering ? "Log in" : "Register"}
+        <button type="button" className="secondary" onClick={change}>
+          {registering ? "I already have a password" : "I am a new customer"}
         </button>
-      </p>
-    </section>
+      </form>
+    </>
   );
 }

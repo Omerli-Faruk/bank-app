@@ -4,9 +4,10 @@ export const backendNames: Record<Backend, string> = { go: "Go", py: "Python" };
 
 export type User = { id: number; name: string; email: string; is_admin: boolean };
 export type Account = { id: number; balance: string; created_at: string };
+export type Kind = "deposit" | "withdrawal" | "transfer";
 export type Transaction = {
   id: number;
-  kind: "deposit" | "transfer";
+  kind: Kind;
   from_account_id: number;
   to_account_id: number;
   amount: string;
@@ -15,7 +16,7 @@ export type Transaction = {
 export type Entry = {
   id: number;
   transaction_id: number;
-  kind: "deposit" | "transfer";
+  kind: Kind;
   other_account_id: number;
   amount: string;
   created_at: string;
@@ -112,8 +113,8 @@ async function request<T>(backend: Backend, method: string, path: string, option
   throw error;
 }
 
-function page(before: number | null) {
-  return before === null ? "?limit=20" : `?limit=20&before=${before}`;
+function page(before: number | null, limit = 20) {
+  return before === null ? `?limit=${limit}` : `?limit=${limit}&before=${before}`;
 }
 
 export function createApi(backend: Backend) {
@@ -131,8 +132,10 @@ export function createApi(backend: Backend) {
     openAccount: () => post<Account>("/accounts"),
     deposit: (accountId: number, amount: string, idempotencyKey: string) =>
       post<Transaction>(`/accounts/${accountId}/deposit`, { body: { amount }, idempotencyKey }),
-    entries: (accountId: number, before: number | null) =>
-      get<EntryPage>(`/accounts/${accountId}/entries${page(before)}`),
+    withdraw: (accountId: number, amount: string, idempotencyKey: string) =>
+      post<Transaction>(`/accounts/${accountId}/withdraw`, { body: { amount }, idempotencyKey }),
+    entries: (accountId: number, before: number | null, limit?: number) =>
+      get<EntryPage>(`/accounts/${accountId}/entries${page(before, limit)}`),
     transfer: (from: number, to: number, amount: string, idempotencyKey: string) =>
       post<Transaction>("/transfers", {
         body: { from_account_id: from, to_account_id: to, amount },

@@ -19,14 +19,12 @@ export function AdminPage({ api }: { api: Api }) {
   if (!data) return <p className="quiet">Loading…</p>;
 
   return (
-    <section>
-      <div className="heading">
-        <h1>All accounts</h1>
-        <button type="button" className="secondary" onClick={reload}>
-          Check again
-        </button>
-      </div>
-      <p className={data.ledger_ok ? "done" : "error"}>
+    <>
+      <a className="back" href="#/">
+        Back
+      </a>
+      <h1>All accounts</h1>
+      <p className={data.ledger_ok ? undefined : "error"}>
         {data.ledger_ok
           ? "The ledger adds up: every balance equals the sum of its entries."
           : "The ledger does not add up: at least one balance differs from the sum of its entries."}
@@ -51,6 +49,9 @@ export function AdminPage({ api }: { api: Api }) {
           ))}
         </tbody>
       </table>
+      <button type="button" className="secondary" onClick={reload}>
+        Check again
+      </button>
       {older.error && <p className="error">{older.error}</p>}
       {nextBefore !== null && (
         <button
@@ -68,6 +69,6 @@ export function AdminPage({ api }: { api: Api }) {
           Show older
         </button>
       )}
-    </section>
+    </>
   );
 }

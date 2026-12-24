@@ -31,7 +31,7 @@ Passwords are hashed with bcrypt, cost 12.
 
 ### Idempotency
 
-`POST /accounts/{id}/deposit` and `POST /transfers` require an `Idempotency-Key` header of 1 to 100 characters. The client creates one key per payment and sends the same key when it retries.
+`POST /accounts/{id}/deposit`, `POST /accounts/{id}/withdraw` and `POST /transfers` require an `Idempotency-Key` header of 1 to 100 characters. The client creates one key per payment and sends the same key when it retries.
 
 | Case | Response |
 |---|---|
@@ -127,6 +127,10 @@ Own account only. Needs `Idempotency-Key`.
 ```json
 {"data": {"id": 7, "kind": "deposit", "from_account_id": 1, "to_account_id": 2, "amount": "500.00", "created_at": "2026-01-31T09:30:00Z"}}
 ```
+
+### `POST /accounts/{id}/withdraw`
+
+The same as a deposit in the other direction: from the account to cash, with `"kind": "withdrawal"`. More than the balance is `insufficient_funds`.
 
 ### `POST /transfers`
 

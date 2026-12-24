@@ -1,6 +1,6 @@
 # Bank app
 
-A small bank: accounts, deposits and transfers on a double-entry ledger. Two backends, one in Go and one in Python (Flask), serve the same [API](docs/api.md) on the same PostgreSQL database.
+A small bank: accounts, deposits, withdrawals and transfers on a double-entry ledger. Two backends, one in Go and one in Python (Flask), serve the same [API](docs/api.md) on the same PostgreSQL database.
 
 ## Database
 

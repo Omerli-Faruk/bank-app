@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { AccountPage } from "./AccountPage";
-import { AccountsPage } from "./AccountsPage";
 import { AdminPage } from "./AdminPage";
-import { ApiError, type Backend, backendNames, createApi, isFake, onLoggedOut, type User } from "./api";
+import { ApiError, type Backend, createApi, onLoggedOut, type User } from "./api";
+import { Bank } from "./Bank";
+import { DeveloperBar } from "./DeveloperBar";
 import { errorMessage, useAction, useHash } from "./hooks";
 import { LoginPage } from "./LoginPage";
-import { RequestLog } from "./RequestLog";
-import { TransferPage } from "./TransferPage";
 
 type Session = { state: "loading" } | { state: "failed"; message: string } | { state: "ready"; user: User | null };
 
@@ -39,89 +37,59 @@ export function App() {
   }, [api, attempt]);
 
   function choose(next: Backend) {
-    if (next === backend) return;
     localStorage.setItem(backendKey, next);
     setBackend(next);
   }
 
   const user = session.state === "ready" ? session.user : null;
 
-  function link(target: string, label: string) {
-    const active = path === target || (target === "/accounts" && path.startsWith("/accounts/"));
-    return (
-      <a href={`#${target}`} aria-current={active ? "page" : undefined}>
-        {label}
-      </a>
-    );
-  }
-
   function content() {
-    if (session.state === "loading") return <p className="quiet">Loading…</p>;
+    if (session.state === "loading") return <p>Loading…</p>;
     if (session.state === "failed") {
       return (
-        <div className="notice">
-          <p>{session.message}</p>
+        <>
+          <p className="error">{session.message}</p>
           <button type="button" onClick={() => setAttempt((n) => n + 1)}>
             Try again
           </button>
-        </div>
+        </>
       );
     }
     if (!session.user) return <LoginPage api={api} onLogin={(next) => setSession({ state: "ready", user: next })} />;
-
-    const account = /^\/accounts\/(\d+)$/.exec(path);
-    if (account) return <AccountPage key={account[1]} api={api} accountId={Number(account[1])} />;
-    if (path === "/transfer") return <TransferPage api={api} />;
     if (path === "/admin" && session.user.is_admin) return <AdminPage api={api} />;
-    return <AccountsPage api={api} />;
+    return <Bank key={session.user.id} api={api} path={path} />;
   }
 
   return (
     <>
       <header>
-        <div className="bar">
-          <strong className="brand">Ledger Bank</strong>
-          {user && (
-            <nav>
-              {link("/accounts", "Accounts")}
-              {link("/transfer", "Transfer")}
-              {user.is_admin && link("/admin", "All accounts")}
-            </nav>
-          )}
-          <div className="switch" role="group" aria-label="Backend">
-            {(["go", "py"] as const).map((option) => (
-              <button key={option} type="button" aria-pressed={backend === option} onClick={() => choose(option)}>
-                {backendNames[option]}
-              </button>
-            ))}
-          </div>
-          {user && (
-            <div className="who">
-              <span>{user.name}</span>
-              <button
-                type="button"
-                className="plain"
-                disabled={logout.busy}
-                onClick={() =>
-                  logout.run(async () => {
-                    await api.logout();
-                    setSession({ state: "ready", user: null });
-                    location.hash = "";
-                  })
-                }
-              >
-                Log out
-              </button>
-            </div>
-          )}
-        </div>
+        <strong className="brand">Ledger Bank</strong>
+        {user && (
+          <>
+            <span className="who">{user.name}</span>
+            {user.is_admin && path !== "/admin" && <a href="#/admin">All accounts</a>}
+            <button
+              type="button"
+              className="link"
+              disabled={logout.busy}
+              onClick={() =>
+                logout.run(async () => {
+                  await api.logout();
+                  setSession({ state: "ready", user: null });
+                  location.hash = "";
+                })
+              }
+            >
+              Log out
+            </button>
+          </>
+        )}
       </header>
       <main>
-        {isFake && <p className="fake">Fake data. No backend is running, and both buttons show the same data.</p>}
         {logout.error && <p className="error">{logout.error}</p>}
         {content()}
       </main>
-      <RequestLog />
+      <DeveloperBar backend={backend} onChoose={choose} />
     </>
   );
 }
