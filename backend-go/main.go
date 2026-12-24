@@ -39,6 +39,7 @@ func main() {
 	mux.HandleFunc("GET /health", s.health)
 	mux.HandleFunc("/", notFound)
 	mux.HandleFunc("POST /register", s.register)
+	mux.HandleFunc("POST /login", s.login)
 
 	log.Println("listening on http://localhost:8080")
 	log.Fatal(http.ListenAndServe("127.0.0.1:8080", mux))
