@@ -1,0 +1,51 @@
+package main
+
+import (
+	"database/sql"
+	"log"
+	"net/http"
+	"os"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/joho/godotenv"
+)
+
+type server struct {
+	db *sql.DB
+}
+
+func main() {
+	err := godotenv.Load("../.env")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	url := os.Getenv("DATABASE_URL")
+	db, err := sql.Open("pgx", url)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+
+	err = db.Ping()
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Print("database connected")
+
+	s := &server{db: db}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /health", s.health)
+	mux.HandleFunc("/", notFound)
+	mux.HandleFunc("POST /register", s.register)
+
+	log.Println("listening on http://localhost:8080")
+	log.Fatal(http.ListenAndServe("127.0.0.1:8080", mux))
+	
+	
+}
+
+
+
+
