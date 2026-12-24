@@ -13,6 +13,7 @@ var (
 	errNotFound = apiError{http.StatusNotFound, "not_found", "Not found"}
 	errEmailTaken = apiError{http.StatusConflict, "email_taken", "This email is already registered"}
 	errInvalidCredentials = apiError{http.StatusUnauthorized, "invalid_credentials", "Wrong email or password"}
+	errNotLoggedIn = apiError{http.StatusUnauthorized, "not_logged_in", "You are not logged in"}
 )
 
 func notFound(w http.ResponseWriter, r *http.Request){
