@@ -14,6 +14,7 @@ var (
 	errEmailTaken = apiError{http.StatusConflict, "email_taken", "This email is already registered"}
 	errInvalidCredentials = apiError{http.StatusUnauthorized, "invalid_credentials", "Wrong email or password"}
 	errNotLoggedIn = apiError{http.StatusUnauthorized, "not_logged_in", "You are not logged in"}
+	errTooManyAttempts = apiError{http.StatusTooManyRequests, "too_many_attempts", "Too many wrong passwords. Try again in 15 minutes"}
 )
 
 func notFound(w http.ResponseWriter, r *http.Request){

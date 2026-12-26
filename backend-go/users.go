@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -84,9 +85,27 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 	var name string
 	var hash string
 	var isAdmin bool
+	var locked bool
+	err = s.db.QueryRowContext(r.Context(),
+		`SELECT EXISTS (SELECT locked_until FROM login_attempts WHERE email = $1 AND locked_until > now())`, email).Scan(&locked)
+	if err != nil {
+		log.Println(err)
+		writeError(w, errInternal)
+		return
+	}
+	if locked {
+		writeError(w, errTooManyAttempts)
+		return
+	}
 	err = s.db.QueryRowContext(r.Context(),
 		`SELECT id, name, password_hash, is_admin FROM users WHERE email = $1`, email).Scan(&id, &name, &hash, &isAdmin)
 	if errors.Is(err, sql.ErrNoRows) {
+		err = s.recordFailedLogin(r.Context(), email)
+		if err != nil {
+			log.Println(err)
+			writeError(w, errInternal)
+			return 
+		}
 		writeError(w, errInvalidCredentials)
 		return
 	}
@@ -97,7 +116,20 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	err = bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
 	if err != nil {
+		err = s.recordFailedLogin(r.Context(), email)
+		if err != nil {
+			log.Println(err)
+			writeError(w, errInternal)
+			return 
+		}
 		writeError(w, errInvalidCredentials)
+		return
+	}
+	_, err = s.db.ExecContext(r.Context(),
+		`DELETE FROM login_attempts WHERE email = $1`, email)
+	if err != nil{
+		log.Println(err)
+		writeError(w, errInternal)
 		return
 	}
 	token := newToken()
@@ -120,11 +152,30 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, res)
 }
 
+func (s *server) recordFailedLogin(ctx context.Context, email string) error {
+	var count int
+	err := s.db.QueryRowContext(ctx,
+		`INSERT INTO login_attempts (email, failed_count) VALUES ($1, 1) ON CONFLICT(email) DO UPDATE SET failed_count = login_attempts.failed_count + 1 RETURNING failed_count`, email).Scan(&count)
+	if err != nil {
+		return err
+	}
+	if count < 5 {
+		return nil
+	}
+
+	_,err = s.db.ExecContext(ctx,
+		`UPDATE login_attempts SET locked_until = now() + interval '15 minutes', failed_count = 0 WHERE email = $1`, email)
+	if err != nil{
+		return err
+	}
+	return nil
+}
+
 func (s *server) me(w http.ResponseWriter, r *http.Request, u user) {
 	writeJSON(w, http.StatusOK, u)
 }
 
-func (s *server)logOut(w http.ResponseWriter, r *http.Request){
+func (s *server) logOut(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie("session")
 	if err != nil {
 		writeError(w, errNotLoggedIn)
