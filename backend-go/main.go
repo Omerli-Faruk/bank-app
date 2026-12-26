@@ -44,7 +44,9 @@ func main() {
 	mux.HandleFunc("POST /logout", s.logOut)
 
 	log.Println("listening on http://localhost:8080")
-	log.Fatal(http.ListenAndServe("127.0.0.1:8080", mux))
+	protection := http.NewCrossOriginProtection()
+	protection.SetDenyHandler(http.HandlerFunc(crossOrigin))
+	log.Fatal(http.ListenAndServe("127.0.0.1:8080", protection.Handler(mux)))
 	
 	
 }

@@ -15,6 +15,7 @@ var (
 	errInvalidCredentials = apiError{http.StatusUnauthorized, "invalid_credentials", "Wrong email or password"}
 	errNotLoggedIn = apiError{http.StatusUnauthorized, "not_logged_in", "You are not logged in"}
 	errTooManyAttempts = apiError{http.StatusTooManyRequests, "too_many_attempts", "Too many wrong passwords. Try again in 15 minutes"}
+	errCrossOrigin = apiError{http.StatusForbidden, "cross_origin", "Request sent by another site"}
 )
 
 func notFound(w http.ResponseWriter, r *http.Request){
@@ -23,4 +24,8 @@ func notFound(w http.ResponseWriter, r *http.Request){
 
 func invalidInput(message string) apiError {
 	return apiError{http.StatusBadRequest, "invalid_input", message}
+}
+
+func crossOrigin(w http.ResponseWriter, r *http.Request){
+	 writeError(w,errCrossOrigin)
 }
