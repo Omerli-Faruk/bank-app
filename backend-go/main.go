@@ -40,7 +40,7 @@ func main() {
 	mux.HandleFunc("/", notFound)
 	mux.HandleFunc("POST /register", s.register)
 	mux.HandleFunc("POST /login", s.login)
-	mux.HandleFunc("GET /me", s.me)
+	mux.HandleFunc("GET /me", s.requireUser(s.me))
 	mux.HandleFunc("POST /logout", s.logOut)
 
 	log.Println("listening on http://localhost:8080")
