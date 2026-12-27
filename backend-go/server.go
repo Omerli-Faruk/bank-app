@@ -12,6 +12,7 @@ func (s *server) health(w http.ResponseWriter, r *http.Request) {
 		writeError(w, errInternal)
 		return
 	}
+
 	response := map[string]string{"backend": "go"}
 	writeJSON(w, 200, response)
 }

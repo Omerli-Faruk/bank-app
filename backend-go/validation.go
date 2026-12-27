@@ -26,5 +26,6 @@ func registerProblem(name, email, password string) string {
 	case len(password) > 72: // the bcrypt limit is in bytes
 		return "Password must be at most 72 bytes"
 	}
+
 	return ""
 }

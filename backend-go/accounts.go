@@ -15,12 +15,15 @@ type account struct {
 func (s *server) createAccount(w http.ResponseWriter, r *http.Request, u user) {
 	var a account
 	err := s.db.QueryRowContext(r.Context(),
-		`INSERT INTO accounts (user_id) VALUES ($1) RETURNING id, balance, created_at`, u.ID).Scan(&a.ID, &a.Balance, &a.CreatedAt)
+		`INSERT INTO accounts (user_id) VALUES ($1) RETURNING id, balance, created_at`,
+		u.ID,
+	).Scan(&a.ID, &a.Balance, &a.CreatedAt)
 	if err != nil {
 		log.Println(err)
 		writeError(w, errInternal)
 		return
 	}
+
 	a.CreatedAt = a.CreatedAt.UTC().Truncate(time.Second)
 	writeJSON(w, http.StatusCreated, a)
 }
@@ -28,12 +31,16 @@ func (s *server) createAccount(w http.ResponseWriter, r *http.Request, u user) {
 func (s *server) listAccounts(w http.ResponseWriter, r *http.Request, u user) {
 	acc := []account{}
 	rows, err := s.db.QueryContext(r.Context(),
-		`SELECT id,balance,created_at FROM accounts WHERE user_id = $1 ORDER BY id`, u.ID)
+		`SELECT id,balance,created_at FROM accounts WHERE user_id = $1 ORDER BY id`,
+		u.ID,
+	)
 	if err != nil {
 		log.Println(err)
 		writeError(w, errInternal)
 		return
 	}
+	defer rows.Close()
+
 	for rows.Next() {
 		var a account
 		err = rows.Scan(&a.ID, &a.Balance, &a.CreatedAt)
@@ -42,15 +49,17 @@ func (s *server) listAccounts(w http.ResponseWriter, r *http.Request, u user) {
 			writeError(w, errInternal)
 			return
 		}
+
 		a.CreatedAt = a.CreatedAt.UTC().Truncate(time.Second)
 		acc = append(acc, a)
 	}
+
 	err = rows.Err()
 	if err != nil {
 		log.Println(err)
 		writeError(w, errInternal)
 		return
 	}
-	defer rows.Close()
-	 writeJSON(w, http.StatusOK, acc)
+
+	writeJSON(w, http.StatusOK, acc)
 }

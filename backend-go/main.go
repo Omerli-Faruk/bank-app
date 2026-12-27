@@ -31,6 +31,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	log.Print("database connected")
 
 	s := &server{db: db}
@@ -49,10 +50,5 @@ func main() {
 	protection := http.NewCrossOriginProtection()
 	protection.SetDenyHandler(http.HandlerFunc(crossOrigin))
 	log.Fatal(http.ListenAndServe("127.0.0.1:8080", protection.Handler(mux)))
-	
-	
+
 }
-
-
-
-

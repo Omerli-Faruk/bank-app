@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"net/http"
-
 )
 
 func writeJSON(w http.ResponseWriter, status int, data any) {

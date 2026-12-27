@@ -1,0 +1,111 @@
+package main
+
+import (
+	"context"
+	"regexp"
+	"time"
+
+	"github.com/shopspring/decimal"
+)
+
+type transaction struct {
+	ID            int64     `json:"id"`
+	Kind          string    `json:"kind"`
+	FromAccountID int64     `json:"from_account_id"`
+	ToAccountID   int64     `json:"to_account_id"`
+	Amount        string    `json:"amount"`
+	CreatedAt     time.Time `json:"created_at"`
+}
+
+type payment struct {
+	Kind          string          `json:"kind"`
+	FromAccountID int64           `json:"from_account_id"`
+	ToAccountID   int64           `json:"to_account_id"`
+	Amount        decimal.Decimal `json:"amount"`
+	UserID        int64           `json:"user_id"`
+	Key           string          `json:"key"`
+}
+
+var amountPattern = regexp.MustCompile(`^[0-9]+(\.[0-9]{1,2})?$`)
+var maxAmount = decimal.RequireFromString("1000000")
+var minAmount = decimal.RequireFromString("0.00")
+
+func parseAmount(text string) (decimal.Decimal, bool) {
+	if !amountPattern.MatchString(text) {
+		return decimal.Zero, false
+	}
+
+	amount, err := decimal.NewFromString(text)
+	if err != nil {
+		return decimal.Zero, false
+	}
+
+	if amount.GreaterThan(maxAmount) {
+		return decimal.Zero, false
+	}
+
+	if amount.LessThanOrEqual(minAmount) {
+		return decimal.Zero, false
+	}
+
+	return amount, true
+}
+
+func (s *server) moveMoney(ctx context.Context, p payment) (transaction, error) {
+	var t transaction
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return t, err
+	}
+	defer tx.Rollback()
+
+	err = tx.QueryRowContext(ctx,
+		`INSERT INTO transactions (kind, from_account_id, to_account_id, amount, created_by, idempotency_key)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		RETURNING id, kind, from_account_id, to_account_id, amount, created_at`,
+		p.Kind, p.FromAccountID, p.ToAccountID, p.Amount, p.UserID, p.Key,
+	).Scan(&t.ID, &t.Kind, &t.FromAccountID, &t.ToAccountID, &t.Amount, &t.CreatedAt)
+	if err != nil {
+		return t, err
+	}
+
+	t.CreatedAt = t.CreatedAt.UTC().Truncate(time.Second)
+	_, err = tx.ExecContext(ctx,
+		`INSERT INTO entries (transaction_id, account_id, amount) VALUES ($1, $2, $3)`,
+		t.ID, t.FromAccountID, p.Amount.Neg(),
+	)
+	if err != nil {
+		return t, err
+	}
+
+	_, err = tx.ExecContext(ctx,
+		`UPDATE accounts SET balance = balance - $1 WHERE id = $2`,
+		p.Amount, p.FromAccountID,
+	)
+	if err != nil {
+		return t, err
+	}
+
+	_, err = tx.ExecContext(ctx,
+		`INSERT INTO entries (transaction_id, account_id, amount) VALUES ($1, $2, $3)`,
+		t.ID, p.ToAccountID, p.Amount,
+	)
+	if err != nil {
+		return t, err
+	}
+
+	_, err = tx.ExecContext(ctx,
+		`UPDATE accounts SET balance = balance + $1 WHERE id = $2`,
+		p.Amount, p.ToAccountID,
+	)
+	if err != nil {
+		return t, err
+	}
+
+	err = tx.Commit()
+	if err != nil {
+		return t, err
+	}
+
+	return t, nil
+}
