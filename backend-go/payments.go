@@ -192,6 +192,10 @@ func (s *server) moveCash(w http.ResponseWriter, r *http.Request, u user, kind s
 			writeError(w, errKeyReused)
 			return
 		}
+		if errors.As(err, &pgErr) && pgErr.Code == "23514"{
+			writeError(w, errInsufficientFunds)
+			return
+		}
 		log.Println(err)
 		writeError(w, errInternal)
 		return

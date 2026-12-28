@@ -17,6 +17,7 @@ var (
 	errTooManyAttempts    = apiError{http.StatusTooManyRequests, "too_many_attempts", "Too many wrong passwords. Try again in 15 minutes"}
 	errCrossOrigin        = apiError{http.StatusForbidden, "cross_origin", "Request sent by another site"}
 	errKeyReused = apiError{http.StatusConflict, "idempotency_key_reused", "This key was already used for a different request."}
+	errInsufficientFunds = apiError{http.StatusUnprocessableEntity, "insufficient_funds", "Not enough money in the account"}
 )
 
 func notFound(w http.ResponseWriter, r *http.Request) {
