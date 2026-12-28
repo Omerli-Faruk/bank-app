@@ -18,6 +18,7 @@ var (
 	errCrossOrigin        = apiError{http.StatusForbidden, "cross_origin", "Request sent by another site"}
 	errKeyReused = apiError{http.StatusConflict, "idempotency_key_reused", "This key was already used for a different request."}
 	errInsufficientFunds = apiError{http.StatusUnprocessableEntity, "insufficient_funds", "Not enough money in the account"}
+	errSameAccount = apiError{http.StatusUnprocessableEntity, "same_account", "Choose two different accounts"}
 )
 
 func notFound(w http.ResponseWriter, r *http.Request) {
