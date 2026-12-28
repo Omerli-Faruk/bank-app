@@ -16,6 +16,7 @@ var (
 	errNotLoggedIn        = apiError{http.StatusUnauthorized, "not_logged_in", "You are not logged in"}
 	errTooManyAttempts    = apiError{http.StatusTooManyRequests, "too_many_attempts", "Too many wrong passwords. Try again in 15 minutes"}
 	errCrossOrigin        = apiError{http.StatusForbidden, "cross_origin", "Request sent by another site"}
+	errKeyReused = apiError{http.StatusConflict, "idempotency_key_reused", "This key was already used for a different request."}
 )
 
 func notFound(w http.ResponseWriter, r *http.Request) {

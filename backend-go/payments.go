@@ -3,12 +3,14 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"regexp"
 	"strconv"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/shopspring/decimal"
 )
 
@@ -118,6 +120,16 @@ func (s *server) moveMoney(ctx context.Context, p payment) (transaction, error) 
 	return t, nil
 }
 
+func (s *server) findTransaction(ctx context.Context, userID int64, key string) (transaction, error){
+	var t transaction
+	err := s.db.QueryRowContext(ctx, `SELECT id, kind, from_account_id, to_account_id, amount, created_at FROM transactions WHERE created_by = $1 AND idempotency_key = $2`,userID, key).Scan(&t.ID, &t.Kind, &t.FromAccountID, &t.ToAccountID, &t.Amount, &t.CreatedAt)
+	if err != nil{
+		return t, err
+	}
+	t.CreatedAt = t.CreatedAt.UTC().Truncate(time.Second)
+	return t, nil
+}
+
 func (s *server) deposit(w http.ResponseWriter, r *http.Request, u user) {
 	var a depositRequest
 	accountID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
@@ -160,7 +172,21 @@ func (s *server) deposit(w http.ResponseWriter, r *http.Request, u user) {
 		return
 	}
 	t,err := s.moveMoney(r.Context(), payment{Kind: "deposit",FromAccountID: deskID, ToAccountID: accountID, Amount: amount, UserID: u.ID, Key: key})
-	if err != nil{
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			tx, err := s.findTransaction(r.Context(), u.ID, key)
+			if err != nil {
+				log.Println(err)
+				writeError(w, errInternal)
+				return
+			}
+			if tx.Kind == "deposit" && tx.ToAccountID == accountID && tx.Amount == amount.StringFixed(2){
+				writeJSON(w, http.StatusCreated, tx)
+				return
+			}
+			writeError(w, errKeyReused)
+		}
 		log.Println(err)
 		writeError(w, errInternal)
 		return
