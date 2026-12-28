@@ -2,7 +2,11 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"log"
+	"net/http"
 	"regexp"
+	"strconv"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -24,6 +28,10 @@ type payment struct {
 	Amount        decimal.Decimal `json:"amount"`
 	UserID        int64           `json:"user_id"`
 	Key           string          `json:"key"`
+}
+
+type depositRequest struct {
+	Amount string `json:"amount"`
 }
 
 var amountPattern = regexp.MustCompile(`^[0-9]+(\.[0-9]{1,2})?$`)
@@ -108,4 +116,54 @@ func (s *server) moveMoney(ctx context.Context, p payment) (transaction, error) 
 	}
 
 	return t, nil
+}
+
+func (s *server) deposit(w http.ResponseWriter, r *http.Request, u user) {
+	var a depositRequest
+	accountID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		writeError(w, errNotFound)
+		return
+	}
+
+	key := r.Header.Get("Idempotency-Key")
+	if key == "" || len(key) > 100 {
+		writeError(w, invalidInput("Idempotency-Key must be 1 to 100 characters"))
+		return
+	}
+	err = json.NewDecoder(r.Body).Decode(&a)
+	if err != nil {
+		writeError(w, invalidInput("Body must be JSON with amount as a string"))
+		return
+	}
+	amount, ok := parseAmount(a.Amount)
+	if !ok {
+		writeError(w, invalidInput("Amount must be between 0.01 and 1000000, with at most two decimals"))
+		return
+	}
+	var owned bool
+	err = s.db.QueryRowContext(r.Context(), `SELECT EXISTS (SELECT 1 from accounts WHERE id = $1 AND user_id = $2 )`,accountID,u.ID).Scan(&owned)
+	if err != nil{
+		log.Println(err)
+		writeError(w, errInternal)
+		return
+	}
+	if !owned {
+		writeError(w, errNotFound)
+		return
+	}
+	var deskID int64
+	err = s.db.QueryRowContext(r.Context(), `SELECT id FROM accounts WHERE kind = 'cash'`).Scan(&deskID)
+	if err != nil{
+		log.Println(err)
+		writeError(w, errInternal)
+		return
+	}
+	t,err := s.moveMoney(r.Context(), payment{Kind: "deposit",FromAccountID: deskID, ToAccountID: accountID, Amount: amount, UserID: u.ID, Key: key})
+	if err != nil{
+		log.Println(err)
+		writeError(w, errInternal)
+		return
+	}
+	writeJSON(w, http.StatusCreated, t)
 }
