@@ -130,7 +130,7 @@ func (s *server) findTransaction(ctx context.Context, userID int64, key string) 
 	return t, nil
 }
 
-func (s *server) deposit(w http.ResponseWriter, r *http.Request, u user) {
+func (s *server) moveCash(w http.ResponseWriter, r *http.Request, u user, kind string) {
 	var a depositRequest
 	accountID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
@@ -171,7 +171,11 @@ func (s *server) deposit(w http.ResponseWriter, r *http.Request, u user) {
 		writeError(w, errInternal)
 		return
 	}
-	t,err := s.moveMoney(r.Context(), payment{Kind: "deposit",FromAccountID: deskID, ToAccountID: accountID, Amount: amount, UserID: u.ID, Key: key})
+	p := payment{Kind: kind,FromAccountID: deskID, ToAccountID: accountID, Amount: amount, UserID: u.ID, Key: key}
+	if p.Kind == "withdrawal"{
+		p = payment{Kind: kind,FromAccountID: accountID, ToAccountID: deskID, Amount: amount, UserID: u.ID, Key: key}
+	}
+	t,err := s.moveMoney(r.Context(), p)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -181,15 +185,23 @@ func (s *server) deposit(w http.ResponseWriter, r *http.Request, u user) {
 				writeError(w, errInternal)
 				return
 			}
-			if tx.Kind == "deposit" && tx.ToAccountID == accountID && tx.Amount == amount.StringFixed(2){
-				writeJSON(w, http.StatusCreated, tx)
+			if tx.Kind == p.Kind && tx.ToAccountID == p.ToAccountID && tx.FromAccountID == p.FromAccountID && tx.Amount == amount.StringFixed(2){
+				writeJSON(w, http.StatusOK, tx)
 				return
 			}
 			writeError(w, errKeyReused)
+			return
 		}
 		log.Println(err)
 		writeError(w, errInternal)
 		return
 	}
 	writeJSON(w, http.StatusCreated, t)
+}
+
+func (s *server) deposit(w http.ResponseWriter, r *http.Request, u user){
+	s.moveCash(w, r, u, "deposit")
+}
+func (s *server) withdraw(w http.ResponseWriter, r *http.Request, u user){
+	s.moveCash(w, r, u, "withdrawal")
 }
