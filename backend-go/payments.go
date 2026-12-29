@@ -164,8 +164,7 @@ func (s *server) moveCash(w http.ResponseWriter, r *http.Request, u user, kind s
 		writeError(w, invalidInput("Amount must be between 0.01 and 1000000, with at most two decimals"))
 		return
 	}
-	var owned bool
-	err = s.db.QueryRowContext(r.Context(), `SELECT EXISTS (SELECT 1 from accounts WHERE id = $1 AND user_id = $2 )`, accountID, u.ID).Scan(&owned)
+	owned, err := s.ownsAccount(r.Context(), accountID, u.ID)
 	if err != nil {
 		log.Println(err)
 		writeError(w, errInternal)
@@ -218,8 +217,8 @@ func (s *server) transfer(w http.ResponseWriter, r *http.Request, u user) {
 		writeError(w, errSameAccount)
 		return
 	}
-	var owned bool
-	err = s.db.QueryRowContext(r.Context(), `SELECT EXISTS (SELECT 1 from accounts WHERE id = $1 AND user_id = $2 )`, t.FromAccountID, u.ID).Scan(&owned)
+
+	owned, err := s.ownsAccount(r.Context(), t.FromAccountID, u.ID)
 	if err != nil {
 		log.Println(err)
 		writeError(w, errInternal)
