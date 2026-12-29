@@ -75,6 +75,11 @@ func (s *server) moveMoney(ctx context.Context, p payment) (transaction, error) 
 	}
 	defer tx.Rollback()
 
+	_, err = tx.ExecContext(ctx, `SELECT id FROM accounts WHERE id IN($1,$2) ORDER BY id FOR UPDATE`, p.FromAccountID, p.ToAccountID)
+	if err != nil {
+		return t, err
+	}
+
 	err = tx.QueryRowContext(ctx,
 		`INSERT INTO transactions (kind, from_account_id, to_account_id, amount, created_by, idempotency_key)
 		VALUES ($1, $2, $3, $4, $5, $6)
