@@ -49,6 +49,7 @@ func main() {
 	mux.HandleFunc("POST /accounts/{id}/deposit", s.requireUser(s.deposit))
 	mux.HandleFunc("POST /transfers", s.requireUser(s.transfer))
 	mux.HandleFunc("GET /accounts/{id}/entries", s.requireUser(s.listEntries))
+	mux.HandleFunc("GET /admin/accounts", s.requireUser(s.listAllAccounts))
 
 	log.Println("listening on http://localhost:8080")
 	protection := http.NewCrossOriginProtection()

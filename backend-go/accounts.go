@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"log"
-	"math"
 	"net/http"
 	"strconv"
 	"time"
@@ -98,23 +97,10 @@ func (s *server) listEntries(w http.ResponseWriter, r *http.Request, u user) {
 		writeError(w, errNotFound)
 		return
 	}
-	var limit int64 = 20
-	limitText := r.URL.Query().Get("limit")
-	if limitText != "" {
-		limit, err = strconv.ParseInt(limitText, 10, 64)
-		if err != nil || limit < 1 || limit > 100 {
-			writeError(w, invalidInput("limit must be 1 to 100"))
-			return
-		}
-	}
-	var before int64 = math.MaxInt64
-	beforeText := r.URL.Query().Get("before")
-	if beforeText != "" {
-		before, err = strconv.ParseInt(beforeText, 10, 64)
-		if err != nil || before < 1 {
-			writeError(w, invalidInput("before must be a positive number"))
-			return
-		}
+	limit, before, err := s.readPaging(r)
+	if err != nil {
+		writeError(w, invalidInput(err.Error()))
+		return
 	}
 	rows, err := s.db.QueryContext(r.Context(),
 		`SELECT e.id, e.transaction_id, e.amount, tx.kind, tx.created_at, tx.from_account_id, tx.to_account_id FROM entries e JOIN transactions tx ON tx.id = e.transaction_id WHERE e.account_id = $1 AND e.id < $3 ORDER BY e.id DESC LIMIT $2 + 1`, accountID, limit, before)
