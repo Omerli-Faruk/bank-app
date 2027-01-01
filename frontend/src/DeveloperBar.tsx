@@ -2,12 +2,15 @@ import { useEffect, useState } from "react";
 import { type Backend, backendNames, backends, isFake, onRequest, type RequestRecord } from "./api";
 
 const shown = 8;
+const kept = 50;
 
-/** Not part of the bank: chooses the backend and lists the last requests. */
+/** Not part of the bank: chooses the backend and lists its last requests. */
 export function DeveloperBar({ backend, onChoose }: { backend: Backend; onChoose: (backend: Backend) => void }) {
   const [records, setRecords] = useState<RequestRecord[]>([]);
 
-  useEffect(() => onRequest((record) => setRecords((earlier) => [record, ...earlier].slice(0, shown))), []);
+  useEffect(() => onRequest((record) => setRecords((earlier) => [record, ...earlier].slice(0, kept))), []);
+
+  const visible = records.filter((record) => record.backend === backend).slice(0, shown);
 
   return (
     <footer>
@@ -29,7 +32,7 @@ export function DeveloperBar({ backend, onChoose }: { backend: Backend; onChoose
       <details>
         <summary>Requests</summary>
         <ol>
-          {records.map((record) => (
+          {visible.map((record) => (
             <li key={record.id}>
               <span>{backendNames[record.backend]}</span>
               <span>{record.method}</span>
