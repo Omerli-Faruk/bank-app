@@ -16,16 +16,18 @@ import (
 )
 
 type server struct {
-	db *sql.DB
+	db           *sql.DB
+	secureCookie bool
 }
 
 func main() {
 	err := godotenv.Load("../.env")
 	if err != nil {
-		log.Fatal(err)
+		log.Println(err)
 	}
 
 	url := os.Getenv("DATABASE_URL")
+	addr := os.Getenv("LISTEN_ADDR")
 	db, err := sql.Open("pgx", url)
 	if err != nil {
 		log.Fatal(err)
@@ -39,7 +41,7 @@ func main() {
 
 	log.Print("database connected")
 
-	s := &server{db: db}
+	s := &server{db: db, secureCookie: os.Getenv("COOKIE_SECURE") == "true"}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", s.health)
@@ -56,11 +58,11 @@ func main() {
 	mux.HandleFunc("GET /accounts/{id}/entries", s.requireUser(s.listEntries))
 	mux.HandleFunc("GET /admin/accounts", s.requireUser(s.listAllAccounts))
 
-	log.Println("listening on http://localhost:8080")
+	log.Println("listening on ", addr)
 	protection := http.NewCrossOriginProtection()
 	protection.SetDenyHandler(http.HandlerFunc(crossOrigin))
 	srv := &http.Server{
-		Addr:    "127.0.0.1:8080",
+		Addr:    addr,
 		Handler: withRequestID(protection.Handler(mux)),
 	}
 	go func() {

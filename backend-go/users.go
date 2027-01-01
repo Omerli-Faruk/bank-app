@@ -173,6 +173,7 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		MaxAge:   7 * 24 * 60 * 60,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
+		Secure:   s.secureCookie,
 	})
 
 	res := map[string]any{"id": id, "is_admin": isAdmin, "name": name, "email": email}
@@ -236,6 +237,7 @@ func (s *server) logOut(w http.ResponseWriter, r *http.Request) {
 		MaxAge:   -1,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
+		Secure:   s.secureCookie,
 	})
 
 	w.WriteHeader(http.StatusNoContent)
