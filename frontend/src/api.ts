@@ -2,6 +2,11 @@ export type Backend = "go" | "py";
 
 export const backendNames: Record<Backend, string> = { go: "Go", py: "Python" };
 
+/** The backends this build can talk to. VITE_BACKENDS=go leaves out Python. */
+export const backends = ["go", "py"].filter((name) =>
+  (import.meta.env.VITE_BACKENDS ?? "go,py").split(",").includes(name),
+) as Backend[];
+
 export type User = { id: number; name: string; email: string; is_admin: boolean };
 export type Account = { id: number; balance: string; created_at: string };
 export type Kind = "deposit" | "withdrawal" | "transfer";

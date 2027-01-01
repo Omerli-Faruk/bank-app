@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AdminPage } from "./AdminPage";
-import { ApiError, type Backend, createApi, onLoggedOut, type User } from "./api";
+import { ApiError, type Backend, backends, createApi, onLoggedOut, type User } from "./api";
 import { Bank } from "./Bank";
 import { DeveloperBar } from "./DeveloperBar";
 import { errorMessage, useAction, useHash } from "./hooks";
@@ -11,7 +11,9 @@ type Session = { state: "loading" } | { state: "failed"; message: string } | { s
 const backendKey = "backend";
 
 export function App() {
-  const [backend, setBackend] = useState<Backend>(() => (localStorage.getItem(backendKey) === "py" ? "py" : "go"));
+  const [backend, setBackend] = useState<Backend>(
+    () => backends.find((name) => name === localStorage.getItem(backendKey)) ?? backends[0],
+  );
   const api = useMemo(() => createApi(backend), [backend]);
   const [session, setSession] = useState<Session>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -62,6 +64,7 @@ export function App() {
 
   return (
     <>
+      <p className="notice">Demo app. No real money. Do not use a real password.</p>
       <header>
         <strong className="brand">Ledger Bank</strong>
         {user && (

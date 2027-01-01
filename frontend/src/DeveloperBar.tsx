@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { type Backend, backendNames, isFake, onRequest, type RequestRecord } from "./api";
+import { type Backend, backendNames, backends, isFake, onRequest, type RequestRecord } from "./api";
 
 const shown = 8;
 
@@ -12,11 +12,12 @@ export function DeveloperBar({ backend, onChoose }: { backend: Backend; onChoose
   return (
     <footer>
       <div className="switch" role="group" aria-label="Backend">
-        {(["go", "py"] as const).map((option) => (
-          <button key={option} type="button" aria-pressed={backend === option} onClick={() => onChoose(option)}>
-            {backendNames[option]}
-          </button>
-        ))}
+        {backends.length > 1 &&
+          backends.map((option) => (
+            <button key={option} type="button" aria-pressed={backend === option} onClick={() => onChoose(option)}>
+              {backendNames[option]}
+            </button>
+          ))}
         {isFake && <span>Fake data, no backend</span>}
       </div>
       <details>
