@@ -1,5 +1,7 @@
 # Bank app
 
+Live demo: https://omerlibank.vercel.app
+
 A small bank app. You can open accounts, deposit and withdraw money, and transfer money between accounts. All transactions are recorded in a double-entry ledger.
 
 The backend is in Go. A Python (Flask) version with the same endpoints is planned.
