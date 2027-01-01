@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { type Account, type Api, ApiError } from "./api";
 import { useAction, useIdempotencyKey } from "./hooks";
-import { cleanAmount, formatMoney, fromCents, isAmount, toCents } from "./money";
+import { amountProblem, cleanAmount, formatMoney, fromCents, toCents } from "./money";
 
 type Mode = "add" | "withdraw" | "send";
 type Props = { mode: Mode; api: Api; account: Account; refresh: () => Promise<void> };
@@ -23,7 +23,8 @@ export function MoneyPage({ mode, api, account, refresh }: Props) {
   const { busy, error, run } = useAction();
 
   const amount = cleanAmount(input);
-  const shownAmount = isAmount(amount) ? formatMoney(fromCents(toCents(amount))) : "";
+  const invalid = amountProblem(amount);
+  const shownAmount = invalid === null ? formatMoney(fromCents(toCents(amount))) : "";
 
   /** A changed field makes it a different payment, so it gets a new key. */
   function change(set: (value: string) => void, value: string) {
@@ -68,7 +69,7 @@ export function MoneyPage({ mode, api, account, refresh }: Props) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!isAmount(amount)) return setProblem("Write an amount like 100 or 12.50.");
+    if (invalid !== null) return setProblem(invalid);
     if (mode === "send") return setStep("check");
     pay();
   }

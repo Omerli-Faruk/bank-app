@@ -24,6 +24,12 @@ export function cleanAmount(input: string): string {
   return input.trim().replace(",", ".");
 }
 
-export function isAmount(amount: string): boolean {
-  return /^\d{1,7}(\.\d{1,2})?$/.test(amount) && toCents(amount) > 0n;
+const maxCents = 100_000_000n;
+
+/** Says what is wrong with an amount, or returns null when it can be sent. */
+export function amountProblem(amount: string): string | null {
+  if (!/^\d+(\.\d{1,2})?$/.test(amount)) return "Write an amount like 100 or 12.50.";
+  const cents = toCents(amount);
+  if (cents <= 0n || cents > maxCents) return "Write an amount from 0.01 to 1,000,000 TL.";
+  return null;
 }
