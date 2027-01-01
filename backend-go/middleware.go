@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/rand"
 	"database/sql"
 	"errors"
 	"log"
@@ -44,4 +45,13 @@ func (s *server) requireUser(next func(w http.ResponseWriter, r *http.Request, u
 
 		next(w, r, me)
 	}
+}
+
+func withRequestID(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		random := rand.Text()
+		w.Header().Set("X-Request-ID", random)
+		next.ServeHTTP(w, r)
+		log.Println(random, r.Method, r.URL.Path)
+	})
 }

@@ -174,16 +174,16 @@ func (s *server) moveCash(w http.ResponseWriter, r *http.Request, u user, kind s
 		writeError(w, errNotFound)
 		return
 	}
-	var deskID int64
-	err = s.db.QueryRowContext(r.Context(), `SELECT id FROM accounts WHERE kind = 'cash'`).Scan(&deskID)
+	var cashID int64
+	err = s.db.QueryRowContext(r.Context(), `SELECT id FROM accounts WHERE kind = 'cash'`).Scan(&cashID)
 	if err != nil {
 		log.Println(err)
 		writeError(w, errInternal)
 		return
 	}
-	p := payment{Kind: kind, FromAccountID: deskID, ToAccountID: accountID, Amount: amount, UserID: u.ID, Key: key}
+	p := payment{Kind: kind, FromAccountID: cashID, ToAccountID: accountID, Amount: amount, UserID: u.ID, Key: key}
 	if p.Kind == "withdrawal" {
-		p = payment{Kind: kind, FromAccountID: accountID, ToAccountID: deskID, Amount: amount, UserID: u.ID, Key: key}
+		p = payment{Kind: kind, FromAccountID: accountID, ToAccountID: cashID, Amount: amount, UserID: u.ID, Key: key}
 	}
 
 	s.pay(w, r, p)

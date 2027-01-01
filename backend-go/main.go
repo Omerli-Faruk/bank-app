@@ -1,10 +1,15 @@
 package main
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
@@ -54,6 +59,23 @@ func main() {
 	log.Println("listening on http://localhost:8080")
 	protection := http.NewCrossOriginProtection()
 	protection.SetDenyHandler(http.HandlerFunc(crossOrigin))
-	log.Fatal(http.ListenAndServe("127.0.0.1:8080", protection.Handler(mux)))
-
+	srv := &http.Server{
+		Addr:    "127.0.0.1:8080",
+		Handler: withRequestID(protection.Handler(mux)),
+	}
+	go func() {
+		err := srv.ListenAndServe()
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatal(err)
+		}
+	}()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	<-ctx.Done()
+	closing, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	err = srv.Shutdown(closing)
+	if err != nil {
+		log.Println(err)
+	}
 }

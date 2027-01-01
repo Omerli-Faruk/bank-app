@@ -59,5 +59,10 @@ func (s *server) listAllAccounts(w http.ResponseWriter, r *http.Request, u user)
 			SELECT 1 FROM accounts a
 			WHERE a.balance <> COALESCE((SELECT SUM(e.amount) FROM entries e WHERE e.account_id = a.id), 0)
 		)`).Scan(&ledgerOK)
+	if err != nil {
+		log.Println(err)
+		writeError(w, errInternal)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"accounts": accounts, "next_before": nextAccounts, "ledger_ok": ledgerOK})
 }
