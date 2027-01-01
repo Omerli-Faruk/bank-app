@@ -11,17 +11,21 @@ export function DeveloperBar({ backend, onChoose }: { backend: Backend; onChoose
 
   return (
     <footer>
-      {(backends.length > 1 || isFake) && (
-        <div className="switch" role="group" aria-label="Backend">
-          {backends.length > 1 &&
-            backends.map((option) => (
-              <button key={option} type="button" aria-pressed={backend === option} onClick={() => onChoose(option)}>
-                {backendNames[option]}
-              </button>
-            ))}
-          {isFake && <span>Fake data, no backend</span>}
-        </div>
-      )}
+      <div className="switch" role="group" aria-label="Backend">
+        {(Object.keys(backendNames) as Backend[]).map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={backend === option}
+            disabled={!backends.includes(option)}
+            onClick={() => onChoose(option)}
+          >
+            {backendNames[option]}
+            {!backends.includes(option) && " (coming soon)"}
+          </button>
+        ))}
+        {isFake && <span>Fake data, no backend</span>}
+      </div>
       <details>
         <summary>Requests</summary>
         <ol>

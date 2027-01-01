@@ -2,7 +2,7 @@ export type Backend = "go" | "py";
 
 export const backendNames: Record<Backend, string> = { go: "Go", py: "Python" };
 
-/** The backends this build can talk to. VITE_BACKENDS=go leaves out Python. */
+/** The backends this build can talk to. VITE_BACKENDS=go turns the Python button off. */
 export const backends = ["go", "py"].filter((name) =>
   (import.meta.env.VITE_BACKENDS ?? "go,py").split(",").includes(name),
 ) as Backend[];
