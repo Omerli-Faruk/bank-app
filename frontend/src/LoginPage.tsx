@@ -31,7 +31,7 @@ export function LoginPage({ api, onLogin }: { api: Api; onLogin: (user: User) =>
         {registering && (
           <label>
             Your name
-            <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={100} required />
+            <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={50} required />
           </label>
         )}
         <label>

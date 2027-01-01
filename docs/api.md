@@ -76,7 +76,7 @@ Everything except `/health`, `/register` and `/login` needs a session.
 {"name": "Alice", "email": "alice@example.com", "password": "correct-horse"}
 ```
 
-- `name`: 1 to 100 characters after trimming spaces.
+- `name`: 1 to 50 characters after trimming spaces.
 - `email`: trimmed and lowercased, at most 254 characters, with one `@` and text on both sides.
 - `password`: at least 8 characters, at most 72 bytes (the bcrypt limit), no spaces or other whitespace.
 

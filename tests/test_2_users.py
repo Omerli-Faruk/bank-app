@@ -29,7 +29,7 @@ def test_register(anonymous, db):
     "change",
     [
         {"name": "   "},
-        {"name": "a" * 101},
+        {"name": "a" * 51},
         {"email": "alice"},
         {"email": "@example.com"},
         {"password": "1234567"},
