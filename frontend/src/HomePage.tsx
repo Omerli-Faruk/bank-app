@@ -39,8 +39,8 @@ export function HomePage({ api, accounts, account, onChoose, refresh }: Props) {
   if (!account) {
     return (
       <>
-        <h1>Welcome</h1>
-        <p>Open an account to start.</p>
+        <h1 className="center">Welcome</h1>
+        <p className="center">Open an account to start.</p>
         {open.error && <p className="error">{open.error}</p>}
         <button type="button" disabled={open.busy} onClick={openAccount}>
           Open my account

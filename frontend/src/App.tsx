@@ -66,7 +66,7 @@ export function App() {
     <>
       <p className="notice">Demo app. No real money. Do not use a real password.</p>
       <header>
-        <strong className="brand">Ledger Bank</strong>
+        <strong className="brand">Bank app</strong>
         {user && (
           <>
             <span className="who">{user.name}</span>

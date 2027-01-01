@@ -26,7 +26,7 @@ export function LoginPage({ api, onLogin }: { api: Api; onLogin: (user: User) =>
 
   return (
     <>
-      <h1>{registering ? "New customer" : "Log in"}</h1>
+      <h1 className="center">{registering ? "New customer" : "Log in"}</h1>
       <form onSubmit={submit}>
         {registering && (
           <label>

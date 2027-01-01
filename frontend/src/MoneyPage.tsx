@@ -76,7 +76,7 @@ export function MoneyPage({ mode, api, account, refresh }: Props) {
 
   if (step === "done") {
     return (
-      <div role="status">
+      <div role="status" className="center">
         <h1>Done</h1>
         <p className="result">
           {shownAmount} {text[mode].done}
