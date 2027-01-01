@@ -3,6 +3,10 @@
   "framework": null,
   "rewrites": [
     {
+      "source": "/",
+      "destination": "https://p01--bank-app--psqw6hz7tjp2.code.run/"
+    },
+    {
       "source": "/:path*",
       "destination": "https://p01--bank-app--psqw6hz7tjp2.code.run/:path*"
     }
